@@ -1,7 +1,7 @@
 # Building for the NXP i.MX93 EVK
 
-This checkout is upstream Linux 7.4-rc1 (base commit `6628e7d4c6b2`), rather
-than the NXP BSP. Use arm64 `defconfig` plus
+This branch is based on upstream Linux 7.4, tag `v7.4` (base commit
+`87b69755cfd3`). Use arm64 `defconfig` plus
 `arch/arm64/configs/imx93evk.config`; there is no `imx_v8_defconfig` here.
 The base is the broad upstream arm64 configuration, not a minimal EVK kernel.
 The fragment builds both Ethernet MAC drivers into the kernel for direct
@@ -12,19 +12,21 @@ It enables compact RELR relocation metadata to reduce the uncompressed
 `Image` size. The helper retains GCC for compilation and uses `ld.lld`,
 `llvm-nm`, and `llvm-objcopy` for linking and binary processing; driver and
 platform support are retained.
-The measured uncompressed `Image` is 42,682,880 bytes (42.7 MB / 40.7 MiB),
-down from 53,627,392 bytes before relocation packing. The original larger
-image is saved as `build/imx93evk/Image.before-size-reduction`.
+The earlier v7.4-rc1 build measured 42,682,880 bytes (42.7 MB / 40.7 MiB),
+down from 53,627,392 bytes before relocation packing. Its source commits
+remain on `backup/imx93evk-7.4-rc1`, and its local build outputs remain under
+`build/imx93evk/`. Linux 7.4 uses the separate output directory
+`build/imx93evk-7.4/` so the older artifacts are preserved.
 
-The build completed successfully with GCC 13.3.0: `Image`, modules,
-and all six EVK DTBs, with no compiler warnings or errors. Stripped modules
-are staged in `build/imx93evk/rootfs/lib/modules/<kernel-release>/`, including
-depmod indexes. Read `build/imx93evk/include/config/kernel.release` for the
-current release; the tracked DTS build change causes Git's automatic version
-suffix to produce `7.4.0-rc1-dirty`. The configuration was reproduced in a
-fresh output directory, and
-the generated DTBs were checked for board identity and overlay contents.
-See `build/imx93evk/build-report.txt` for artifact checksums and counts.
+Read `build/imx93evk-7.4/include/config/kernel.release` after a build for the
+current release. Git automatically appends the local commit identity, and
+adds `-dirty` when tracked source files are modified. Always install modules
+under that generated release name alongside the matching Image.
+
+Historical hardware testing on v7.4-rc1 reached the Linux console and
+observed the temporary ST LSM6DSx I3C probe marker. One run subsequently
+failed sensor initialization with error -110; this does not establish
+working sensor sampling. Linux 7.4 needs its own hardware validation.
 
 ## Build and configuration
 
@@ -40,7 +42,7 @@ Run from this directory:
 ./build-imx93evk.sh
 ```
 
-The helper creates `build/imx93evk/.config` if absent, builds all six EVK
+The helper creates `build/imx93evk-7.4/.config` if absent, builds all six EVK
 DTBs listed below, then builds `Image` and modules using the available CPUs.
 It preserves an existing configuration. Override `JOBS`, `CROSS_COMPILE`, or
 `BUILD_DIR` as needed, for example `JOBS=12 ./build-imx93evk.sh`.
@@ -58,18 +60,18 @@ To adjust the current configuration or reapply the fragment:
 To reset the output configuration to the supplied defaults explicitly:
 
 ```sh
-make O=build/imx93evk ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+make O=build/imx93evk-7.4 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
     LD=ld.lld NM=llvm-nm OBJCOPY=llvm-objcopy defconfig imx93evk.config
 ```
 
-The kernel is `build/imx93evk/arch/arm64/boot/Image`, and DTBs are under
-`build/imx93evk/arch/arm64/boot/dts/freescale/`. The helper records the latest
-make output in `build/imx93evk/build.log`. Compiled modules remain in the
+The kernel is `build/imx93evk-7.4/arch/arm64/boot/Image`, and DTBs are under
+`build/imx93evk-7.4/arch/arm64/boot/dts/freescale/`. The helper records the latest
+make output in `build/imx93evk-7.4/build.log`. Compiled modules remain in the
 output tree until installed; stage them for a target root filesystem with:
 
 ```sh
 ./build-imx93evk.sh \
-    INSTALL_MOD_PATH="$PWD/build/imx93evk/rootfs" INSTALL_MOD_STRIP=1 \
+    INSTALL_MOD_PATH="$PWD/build/imx93evk-7.4/rootfs" INSTALL_MOD_STRIP=1 \
     modules_install
 ```
 
@@ -147,3 +149,15 @@ the bindings expected by this kernel. These sources leave ordinary RAM size
 and root filesystem boot arguments to the bootloader; they do reserve CMA
 and Cortex-M33 communication memory. A successful build checks compilation,
 not board boot, firmware compatibility, or peripheral operation.
+
+## Git history and fork
+
+The development branch is `linux-imx93evk`; the fork remote is `imx93evk`
+with URL `git@github.com:irz/linux-imx93evk.git`. The existing `origin` remote
+continues to identify Torvalds' upstream repository because this checkout
+shares Git storage with other kernel worktrees.
+
+The local rc1 backup branch is `backup/imx93evk-7.4-rc1`. The changes are
+separate commits for the I3C DTS, EVK build configuration, and temporary
+sensor probe instrumentation. Build artifacts and local validation logs
+are ignored and are not part of the kernel Git history.

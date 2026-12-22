@@ -4,7 +4,7 @@
 set -euo pipefail
 
 source_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-build_dir=${BUILD_DIR:-"$source_dir/build/imx93evk"}
+build_dir=${BUILD_DIR:-"$source_dir/build/imx93evk-7.4"}
 mkdir -p -- "$build_dir"
 build_dir=$(cd -- "$build_dir" && pwd)
 
