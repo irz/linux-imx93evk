@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+
+#include "imx93-11x11-evk-i3c.dts"
+
+/* Experimental configuration for an I3C-only bus. */
+&i3c1 {
+	assigned-clocks = <&clk IMX93_CLK_I3C1>;
+	assigned-clock-parents = <&clk IMX93_CLK_SYS_PLL_PFD1_DIV2>;
+	assigned-clock-rates = <50000000>;
+	i3c-scl-hz = <12500000>;
+	/delete-node/ codec@1a;
+};
+
+/delete-node/ &{/sound-wm8962};

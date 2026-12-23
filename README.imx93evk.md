@@ -42,7 +42,7 @@ Run from this directory:
 ./build-imx93evk.sh
 ```
 
-The helper creates `build/imx93evk-7.4/.config` if absent, builds all six EVK
+The helper creates `build/imx93evk-7.4/.config` if absent, builds all seven EVK
 DTBs listed below, then builds `Image` and modules using the available CPUs.
 It preserves an existing configuration. Override `JOBS`, `CROSS_COMPILE`, or
 `BUILD_DIR` as needed, for example `JOBS=12 ./build-imx93evk.sh`.
@@ -108,6 +108,7 @@ by other board descriptions; it is not a standalone bootable tree.
 | --- | --- |
 | `imx93-11x11-evk.dtb` | Base 11x11-package EVK |
 | `imx93-11x11-evk-i3c.dtb` | 11x11 EVK with I3C1 on the I2C1 pads and the WM8962 codec as a legacy I2C device |
+| `imx93-11x11-evk-i3c-pure.dtb` | Experimental I3C1 configuration targeting 12.5 MHz SDR with the codec omitted |
 | `imx93-11x11-evk-dy1212w-4856.dtb` | 11x11 EVK with the DY1212W-4856 LVDS display assembly, BOE 1280x800 panel |
 | `imx93-11x11-evk-mqs.dtb` | 11x11 EVK with MQS audio routing |
 | `imx93-14x14-evk.dtb` | Base 14x14-package EVK |
@@ -135,6 +136,14 @@ LPI2C1, sets the legacy I2C transfer rate to 400 kHz, moves the WM8962 codec
 to the I3C controller, and updates the sound card to reference that codec.
 The codec retains I2C protocol operation; native I3C targets can be discovered
 through dynamic address assignment. I3C2 remains disabled.
+
+The pure-I3C experiment omits the codec and its sound card from the device
+tree so the I3C core selects pure mode. It requests a 50 MHz I3C1 functional
+clock to obtain 12.5 MHz SDR using the Silvaco divider, and retains the 400 kHz
+initial broadcast timing. The physical legacy I2C devices on an unreworked
+EVK remain connected and may interfere with fast I3C traffic. This variant
+is intended for the current lab experiment. Build it in a separate output
+directory with `BUILD_DIR=build/imx93evk-7.4-pure ./build-imx93evk.sh`.
 
 The inertial sensor under LPI2C1 is unavailable in this variant, matching
 the reference DTB. The BSP reference also moves an ADV7535 HDMI bridge, but

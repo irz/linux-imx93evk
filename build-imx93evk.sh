@@ -32,6 +32,7 @@ build() {
 	for dtb in \
 		imx93-11x11-evk \
 		imx93-11x11-evk-i3c \
+		imx93-11x11-evk-i3c-pure \
 		imx93-11x11-evk-dy1212w-4856 \
 		imx93-11x11-evk-mqs \
 		imx93-14x14-evk \
