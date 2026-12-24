@@ -14,9 +14,12 @@
 #include <linux/io.h>
 #include <linux/iopoll.h>
 #include <linux/module.h>
+#include <linux/ktime.h>
 #include <linux/platform_device.h>
 #include <linux/pm_runtime.h>
 #include <linux/regulator/consumer.h>
+
+#define IMX93_ADC_CALIBRATION_TIMEOUT_US 34810
 
 #define IMX93_ADC_DRIVER_NAME	"imx93-adc"
 
@@ -149,6 +152,7 @@ static int imx93_adc_calibration(struct imx93_adc *adc)
 {
 	u32 mcr, msr, calcfg;
 	int ret;
+	u64 calibration_start;
 
 	/* make sure ADC in power down mode */
 	imx93_adc_power_down(adc);
@@ -173,13 +177,17 @@ static int imx93_adc_calibration(struct imx93_adc *adc)
 	/* run calibration */
 	mcr = readl(adc->regs + IMX93_ADC_MCR);
 	mcr |= FIELD_PREP(IMX93_ADC_MCR_CALSTART_MASK, 1);
+	calibration_start = ktime_get_ns();
 	writel(mcr, adc->regs + IMX93_ADC_MCR);
 
 	/* wait calibration to be finished */
 	ret = readl_poll_timeout(adc->regs + IMX93_ADC_MSR, msr,
-		!(msr & IMX93_ADC_MSR_CALBUSY_MASK), 1000, 2000000);
+		!(msr & IMX93_ADC_MSR_CALBUSY_MASK), 1,
+		IMX93_ADC_CALIBRATION_TIMEOUT_US);
+	dev_info(adc->dev, "calibration elapsed=%llu ns, status=%#x, ret=%d\n",
+		 ktime_get_ns() - calibration_start, msr, ret);
 	if (ret == -ETIMEDOUT) {
-		dev_warn(adc->dev, "ADC do not finish calibration in 2 min!\n");
+		dev_warn(adc->dev, "ADC calibration timed out\n");
 		imx93_adc_power_down(adc);
 		return ret;
 	}
